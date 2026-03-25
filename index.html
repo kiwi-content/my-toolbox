@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>내 툴박스</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #0C0C0F;
+  --surface: #141418;
+  --surface2: #1C1C22;
+  --border: #2A2A35;
+  --border2: #3A3A48;
+  --text: #EEEEF2;
+  --muted: #6B6B80;
+  --accent: #7C6FFF;
+  --accent2: #A78BFA;
+  --accent-glow: rgba(124,111,255,0.15);
+  --green: #34D399;
+  --yellow: #FBBF24;
+  --pink: #F472B6;
+  --red: #F87171;
+  --cyan: #22D3EE;
+  --r: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* BG noise */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Glow orbs */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+}
+.orb1 { width: 500px; height: 500px; background: rgba(124,111,255,0.08); top: -200px; left: -100px; }
+.orb2 { width: 400px; height: 400px; background: rgba(52,211,153,0.05); bottom: -100px; right: -100px; }
+
+.wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 24px 80px;
+}
+
+/* ── Header ── */
+header {
+  padding: 48px 0 40px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 36px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo-icon {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.logo-text h1 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.logo-text p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* ── Buttons ── */
+.btn {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: var(--accent);
+  color: white;
+  box-shadow: 0 0 16px rgba(124,111,255,0.3);
+}
+.btn-primary:hover { background: #6c5ff0; box-shadow: 0 0 24px rgba(124,111,255,0.5); transform: translateY(-1px); }
+.btn-ghost {
+  background: var(--surface2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+
+/* ── Stats bar ── */
+.stats {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.stat-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 5px 12px;
+  border-radius: 100px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.stat-chip span { color: var(--accent2); font-weight: 500; }
+
+/* ── Controls ── */
+.controls {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.search-wrap {
+  flex: 1;
+  min-width: 200px;
+  position: relative;
+}
+
+.search-wrap svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+input[type="search"] {
+  width: 100%;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  padding: 10px 14px 10px 38px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+input[type="search"]:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+input[type="search"]::placeholder { color: var(--muted); }
+
+.sort-select {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px;
+  padding: 10px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+}
+
+/* ── Tag filter ── */
+.tag-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.tag-filter {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 5px 12px;
+  border-radius: 100px;
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tag-filter:hover { color: var(--text); border-color: var(--border2); }
+.tag-filter.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+/* ── Grid ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+/* ── Tool Card ── */
+.tool-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 22px;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+  position: relative;
+  overflow: hidden;
+  animation: fadeUp 0.4s ease both;
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
+.tool-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--card-color, var(--accent)), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.tool-card:hover {
+  border-color: var(--border2);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+}
+.tool-card:hover::before { opacity: 1; }
+
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.card-emoji {
+  width: 42px; height: 42px;
+  background: var(--surface2);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.card-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.tool-card:hover .card-actions { opacity: 1; }
+
+.icon-btn {
+  width: 28px; height: 28px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.15s;
+  color: var(--muted);
+  text-decoration: none;
+}
+.icon-btn:hover { color: var(--text); border-color: var(--border2); background: var(--border); }
+.icon-btn.del:hover { color: var(--red); border-color: var(--red); background: rgba(248,113,113,0.1); }
+
+.card-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  line-height: 1.2;
+}
+
+.card-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 14px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-tags {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--surface2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.card-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* Recent badge */
+.recent-dot {
+  width: 6px; height: 6px;
+  background: var(--green);
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 4px;
+  box-shadow: 0 0 6px var(--green);
+}
+
+/* Empty state */
+.empty {
+  grid-column: 1/-1;
+  text-align: center;
+  padding: 80px 20px;
+  color: var(--muted);
+}
+.empty .empty-icon { font-size: 48px; margin-bottom: 16px; }
+.empty p { font-family: 'Syne', sans-serif; font-size: 16px; margin-bottom: 6px; color: var(--text); }
+.empty span { font-size: 13px; }
+
+/* ── Modal ── */
+.modal-bg {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(6px);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.15s ease;
+}
+.modal-bg.open { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 18px;
+  padding: 32px;
+  width: 100%;
+  max-width: 480px;
+  box-shadow: 0 40px 80px rgba(0,0,0,0.5);
+  animation: scaleIn 0.2s ease;
+}
+
+.modal h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 6px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+input[type="text"], textarea, select {
+  width: 100%;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  padding: 10px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s;
+  resize: none;
+}
+input[type="text"]:focus, textarea:focus, select:focus {
+  border-color: var(--accent);
+}
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+.emoji-opt {
+  aspect-ratio: 1;
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.emoji-opt:hover, .emoji-opt.selected { border-color: var(--accent); background: var(--accent-glow); }
+
+.color-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.color-opt {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2.5px solid transparent;
+  transition: all 0.1s;
+}
+.color-opt:hover, .color-opt.selected { border-color: white; transform: scale(1.1); }
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+  justify-content: flex-end;
+}
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  padding: 10px 20px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  transition: all 0.3s;
+  pointer-events: none;
+  z-index: 200;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── Section header ── */
+.section-hd {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-hd::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  header { flex-direction: column; align-items: flex-start; }
+  .controls { flex-direction: column; }
+  .sort-select { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🧰</div>
+      <div class="logo-text">
+        <h1>내 툴박스</h1>
+        <p>my.toolbox / v1.0</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-ghost" onclick="exportJSON()">📤 내보내기</button>
+      <label class="btn btn-ghost" style="cursor:pointer;">
+        📥 가져오기
+        <input type="file" accept=".json" style="display:none" onchange="importJSON(event)">
+      </label>
+      <button class="btn btn-primary" onclick="openModal()">＋ 도구 추가</button>
+    </div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="controls">
+    <div class="search-wrap">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="search" id="search" placeholder="도구 이름, 설명, 태그 검색..." oninput="render()">
+    </div>
+    <select class="sort-select" id="sort-select" onchange="render()">
+      <option value="recent-use">최근 사용순</option>
+      <option value="recent-add">최근 추가순</option>
+      <option value="name">이름순</option>
+    </select>
+  </div>
+
+  <div class="tag-bar" id="tag-bar"></div>
+
+  <div class="section-hd" id="section-label">전체 도구</div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h2 id="modal-title">도구 추가</h2>
+    <div class="form-group">
+      <label>이름</label>
+      <input type="text" id="f-name" placeholder="트윗 수집기">
+    </div>
+    <div class="form-group">
+      <label>설명</label>
+      <textarea id="f-desc" rows="2" placeholder="트위터 링크를 Apple Notes로 저장하는 도구"></textarea>
+    </div>
+    <div class="form-group">
+      <label>파일 경로 / URL</label>
+      <input type="text" id="f-url" placeholder="tools/tweet-to-notes.html">
+    </div>
+    <div class="form-group">
+      <label>태그 (쉼표로 구분)</label>
+      <input type="text" id="f-tags" placeholder="SNS, 메모, 생산성">
+    </div>
+    <div class="form-group">
+      <label>아이콘</label>
+      <div class="emoji-grid" id="emoji-grid"></div>
+    </div>
+    <div class="form-group">
+      <label>강조 색상</label>
+      <div class="color-row" id="color-row"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" onclick="saveModal()">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────
+const EMOJIS = ['🐦','📝','🎨','🔧','📊','🔍','🎵','📷','🌐','⚡','🎯','📌','🗂️','💡','🔗','📋','🤖','🧪','🗃️','🚀','📱','🎬','📅','💬'];
+const COLORS = ['#7C6FFF','#34D399','#FBBF24','#F472B6','#22D3EE','#F87171','#A78BFA','#6EE7B7'];
+
+let tools = JSON.parse(localStorage.getItem('toolbox') || 'null') || [
+  { id: uid(), name: '트윗 수집기', desc: '트위터 링크를 Apple Notes로 저장', url: 'tools/tweet-to-notes.html', tags: ['SNS','메모'], emoji: '🐦', color: '#1DA1F2', addedAt: Date.now()-1000*60*60, usedAt: Date.now()-1000*60*5 },
+];
+
+let selectedTags = [];
+let editingId = null;
+let selectedEmoji = EMOJIS[0];
+let selectedColor = COLORS[0];
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function save() { localStorage.setItem('toolbox', JSON.stringify(tools)); }
+
+// ── Render ─────────────────────────────────────────
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const sort = document.getElementById('sort-select').value;
+
+  let list = tools.filter(t => {
+    const matchQ = !q || t.name.toLowerCase().includes(q) || t.desc?.toLowerCase().includes(q) || t.tags?.some(tag => tag.toLowerCase().includes(q));
+    const matchTag = selectedTags.length === 0 || selectedTags.every(st => t.tags?.includes(st));
+    return matchQ && matchTag;
+  });
+
+  list.sort((a,b) => {
+    if (sort === 'recent-use') return (b.usedAt||0) - (a.usedAt||0);
+    if (sort === 'recent-add') return (b.addedAt||0) - (a.addedAt||0);
+    return a.name.localeCompare(b.name, 'ko');
+  });
+
+  // Stats
+  const allTags = [...new Set(tools.flatMap(t => t.tags||[]))];
+  document.getElementById('stats').innerHTML = `
+    <div class="stat-chip">도구 <span>${tools.length}</span>개</div>
+    <div class="stat-chip">태그 <span>${allTags.length}</span>개</div>
+    <div class="stat-chip">검색 결과 <span>${list.length}</span>개</div>
+  `;
+
+  // Tag bar
+  document.getElementById('tag-bar').innerHTML = [
+    `<button class="tag-filter ${selectedTags.length===0?'active':''}" onclick="filterTag(null)">전체</button>`,
+    ...allTags.map(t => `<button class="tag-filter ${selectedTags.includes(t)?'active':''}" onclick="filterTag('${t}')">${t}</button>`)
+  ].join('');
+
+  // Section label
+  document.getElementById('section-label').textContent =
+    q ? `"${q}" 검색 결과` :
+    selectedTags.length ? selectedTags.join(', ') :
+    sort === 'recent-use' ? '최근 사용한 도구' :
+    sort === 'recent-add' ? '최근 추가한 도구' : '전체 도구';
+
+  // Grid
+  const grid = document.getElementById('grid');
+  if (list.length === 0) {
+    grid.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div><p>도구를 찾을 수 없어요</p><span>다른 검색어나 태그를 시도해보세요</span></div>`;
+    return;
+  }
+
+  const now = Date.now();
+  grid.innerHTML = list.map((t, i) => {
+    const isRecent = t.usedAt && (now - t.usedAt) < 1000*60*60*24;
+    const usedAgo = t.usedAt ? timeAgo(t.usedAt) : '미사용';
+    const tagsHtml = (t.tags||[]).map(tag => `<span class="tag">${tag}</span>`).join('');
+    return `
+    <a class="tool-card" href="${t.url}" target="_blank" style="--card-color:${t.color||'var(--accent)'}; animation-delay:${i*0.04}s" onclick="markUsed('${t.id}')">
+      <div class="card-top">
+        <div class="card-emoji">${t.emoji||'🔧'}</div>
+        <div class="card-actions" onclick="event.preventDefault()">
+          <button class="icon-btn" title="수정" onclick="event.stopPropagation();openModal('${t.id}')">✏️</button>
+          <button class="icon-btn del" title="삭제" onclick="event.stopPropagation();deleteTool('${t.id}')">🗑</button>
+        </div>
+      </div>
+      <div class="card-name">${t.name}</div>
+      <div class="card-desc">${t.desc||'설명 없음'}</div>
+      <div class="card-footer">
+        <div class="card-tags">${tagsHtml}</div>
+        <div class="card-meta">${isRecent?'<span class="recent-dot"></span>':''}${usedAgo}</div>
+      </div>
+    </a>`;
+  }).join('');
+}
+
+function filterTag(tag) {
+  if (!tag) { selectedTags = []; }
+  else {
+    const i = selectedTags.indexOf(tag);
+    if (i >= 0) selectedTags.splice(i,1); else selectedTags.push(tag);
+  }
+  render();
+}
+
+function markUsed(id) {
+  const t = tools.find(t=>t.id===id);
+  if (t) { t.usedAt = Date.now(); save(); }
+}
+
+function deleteTool(id) {
+  if (!confirm('이 도구를 삭제할까요?')) return;
+  tools = tools.filter(t=>t.id!==id);
+  save(); render();
+  toast('삭제했어요.');
+}
+
+// ── Modal ──────────────────────────────────────────
+function openModal(id=null) {
+  editingId = id;
+  const t = id ? tools.find(t=>t.id===id) : null;
+  document.getElementById('modal-title').textContent = id ? '도구 수정' : '도구 추가';
+  document.getElementById('f-name').value = t?.name || '';
+  document.getElementById('f-desc').value = t?.desc || '';
+  document.getElementById('f-url').value = t?.url || '';
+  document.getElementById('f-tags').value = (t?.tags||[]).join(', ');
+  selectedEmoji = t?.emoji || EMOJIS[0];
+  selectedColor = t?.color || COLORS[0];
+
+  // Emoji grid
+  document.getElementById('emoji-grid').innerHTML = EMOJIS.map(e =>
+    `<div class="emoji-opt ${e===selectedEmoji?'selected':''}" onclick="pickEmoji('${e}')" data-e="${e}">${e}</div>`
+  ).join('');
+
+  // Color row
+  document.getElementById('color-row').innerHTML = COLORS.map(c =>
+    `<div class="color-opt ${c===selectedColor?'selected':''}" style="background:${c}" onclick="pickColor('${c}')" data-c="${c}"></div>`
+  ).join('');
+
+  document.getElementById('modal').classList.add('open');
+  setTimeout(()=>document.getElementById('f-name').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  editingId = null;
+}
+
+function pickEmoji(e) {
+  selectedEmoji = e;
+  document.querySelectorAll('.emoji-opt').forEach(el => el.classList.toggle('selected', el.dataset.e===e));
+}
+function pickColor(c) {
+  selectedColor = c;
+  document.querySelectorAll('.color-opt').forEach(el => el.classList.toggle('selected', el.dataset.c===c));
+}
+
+function saveModal() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { toast('이름을 입력해주세요.'); return; }
+  const url = document.getElementById('f-url').value.trim();
+  if (!url) { toast('파일 경로를 입력해주세요.'); return; }
+  const tags = document.getElementById('f-tags').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const desc = document.getElementById('f-desc').value.trim();
+
+  if (editingId) {
+    const t = tools.find(t=>t.id===editingId);
+    Object.assign(t, { name, desc, url, tags, emoji: selectedEmoji, color: selectedColor });
+    toast('수정됐어요! ✓');
+  } else {
+    tools.unshift({ id: uid(), name, desc, url, tags, emoji: selectedEmoji, color: selectedColor, addedAt: Date.now(), usedAt: null });
+    toast('추가됐어요! ✓');
+  }
+  save(); closeModal(); render();
+}
+
+// ── Import / Export ────────────────────────────────
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(tools, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'toolbox-backup.json';
+  a.click();
+  toast('내보내기 완료! 📤');
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!Array.isArray(data)) throw new Error();
+      tools = data;
+      save(); render();
+      toast(`${data.length}개 도구를 가져왔어요! 📥`);
+    } catch { toast('올바른 JSON 파일이 아닙니다.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ── Utils ──────────────────────────────────────────
+function timeAgo(ts) {
+  const d = Date.now() - ts;
+  if (d < 60000) return '방금';
+  if (d < 3600000) return Math.floor(d/60000) + '분 전';
+  if (d < 86400000) return Math.floor(d/3600000) + '시간 전';
+  if (d < 2592000000) return Math.floor(d/86400000) + '일 전';
+  return new Date(ts).toLocaleDateString('ko-KR');
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 2500);
+}
+
+// Click outside to close modal
+document.getElementById('modal').addEventListener('click', closeModal);
+
+// Enter to save
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') closeModal();
+});
+
+// Init
+render();
+</script>
+</body>
+</html>

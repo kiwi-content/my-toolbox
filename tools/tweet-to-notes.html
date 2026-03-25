@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tweet → Apple Notes</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=Pretendard:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #F5F0E8;
+    --surface: #FDFAF4;
+    --border: #D4C9B0;
+    --text: #1A1510;
+    --muted: #8A7F6E;
+    --accent: #2C5F2E;
+    --accent-light: #E8F0E9;
+    --twitter: #1A1A1A;
+    --error: #8B2020;
+    --error-bg: #FDF0F0;
+    --success: #2C5F2E;
+    --success-bg: #E8F0E9;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Pretendard', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 40px 20px;
+    background-image: 
+      radial-gradient(ellipse at 20% 20%, rgba(44,95,46,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(139,127,110,0.08) 0%, transparent 60%);
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 40px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  header .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  header h1 {
+    font-family: 'Instrument Serif', serif;
+    font-size: clamp(32px, 6vw, 48px);
+    line-height: 1.1;
+    color: var(--text);
+  }
+
+  header h1 span {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  header p {
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 16px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 12px 16px;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="text"]::placeholder {
+    color: var(--muted);
+    opacity: 0.6;
+  }
+
+  .btn {
+    font-family: 'Pretendard', sans-serif;
+    font-weight: 500;
+    font-size: 14px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-primary:hover { background: #1e4220; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { background: var(--border); cursor: not-allowed; transform: none; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1.5px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* Status */
+  .status {
+    display: none;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-top: 12px;
+    align-items: center;
+    gap: 8px;
+  }
+  .status.show { display: flex; }
+  .status.loading { background: var(--accent-light); color: var(--accent); }
+  .status.error { background: var(--error-bg); color: var(--error); }
+  .status.success { background: var(--success-bg); color: var(--success); }
+
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  /* Tweet Preview */
+  #preview-section {
+    display: none;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .tweet-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .tweet-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .tweet-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Instrument Serif', serif;
+    font-size: 18px;
+    color: var(--muted);
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .tweet-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+  .tweet-author-info { flex: 1; }
+  .tweet-name { font-weight: 600; font-size: 15px; }
+  .tweet-handle {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .tweet-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .tweet-text {
+    font-size: 16px;
+    line-height: 1.65;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .tweet-images {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .tweet-images.count-1 { grid-template-columns: 1fr; }
+  .tweet-images.count-2 { grid-template-columns: 1fr 1fr; }
+  .tweet-images.count-3 { grid-template-columns: 1fr 1fr; }
+  .tweet-images.count-4 { grid-template-columns: 1fr 1fr; }
+
+  .tweet-images img {
+    width: 100%; border-radius: 8px;
+    object-fit: cover; max-height: 200px;
+  }
+
+  .tweet-source {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    word-break: break-all;
+  }
+
+  /* Output */
+  .output-area {
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 120px;
+    max-height: 300px;
+    overflow-y: auto;
+    margin-bottom: 12px;
+  }
+
+  .action-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .notes-btn {
+    background: #000;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: 'Pretendard', sans-serif;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+  }
+  .notes-btn:hover { background: #333; }
+
+  .notes-icon {
+    width: 20px; height: 20px;
+    background: #FFD60A;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  /* Saved list */
+  #saved-section {
+    animation: fadeUp 0.5s ease both 0.1s;
+  }
+
+  .saved-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .saved-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .saved-item:hover { border-color: var(--accent); }
+
+  .saved-item-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    padding-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .saved-item-body { flex: 1; min-width: 0; }
+  .saved-item-name { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+  .saved-item-text {
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .saved-item-del {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: color 0.15s, background 0.15s;
+    flex-shrink: 0;
+  }
+  .saved-item-del:hover { color: var(--error); background: var(--error-bg); }
+
+  .empty-state {
+    text-align: center;
+    padding: 32px;
+    color: var(--muted);
+    font-size: 14px;
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+  }
+
+  /* Copied toast */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--text);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  hr.divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 8px 0 20px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="eyebrow">트위터 → Apple Notes</div>
+    <h1>Tweet<br><span>Collector</span></h1>
+    <p>트위터 링크를 붙여넣으면 내용을 파싱해서<br>Apple Notes에 바로 저장할 수 있게 준비해줍니다.</p>
+  </header>
+
+  <!-- Input card -->
+  <div class="card" style="animation-delay:0.1s">
+    <div class="section-label">트윗 링크 입력</div>
+    <div class="input-row">
+      <input type="text" id="url-input" placeholder="https://twitter.com/user/status/..." />
+      <button class="btn btn-primary" id="fetch-btn" onclick="fetchTweet()">가져오기</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <!-- Preview -->
+  <div id="preview-section">
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div style="padding:16px 24px 0; display:flex; justify-content:space-between; align-items:center;">
+        <div class="section-label" style="margin:0;">미리보기</div>
+        <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px;" onclick="clearPreview()">✕ 닫기</button>
+      </div>
+      <div style="padding:16px 24px;">
+        <div class="tweet-meta">
+          <div class="tweet-avatar" id="avatar">👤</div>
+          <div class="tweet-author-info">
+            <div class="tweet-name" id="author-name">—</div>
+            <div class="tweet-handle" id="author-handle">@—</div>
+          </div>
+          <div class="tweet-date" id="tweet-date">—</div>
+        </div>
+        <div class="tweet-text" id="tweet-text">—</div>
+        <div class="tweet-images" id="tweet-images"></div>
+        <div class="tweet-source" id="tweet-source"></div>
+      </div>
+    </div>
+
+    <div class="card" style="animation-delay:0.05s">
+      <div class="section-label">Apple Notes 저장 내용</div>
+      <div class="output-area" id="output-text"></div>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="copyAndOpenNotes()">
+          📋 복사하고 Notes 열기
+        </button>
+        <button class="btn btn-ghost" onclick="copyOnly()">복사만</button>
+        <button class="btn btn-ghost" onclick="saveToList()">📌 목록에 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved list -->
+  <div id="saved-section">
+    <div class="section-label" style="margin-bottom:10px;">저장된 트윗 목록</div>
+    <div class="saved-list" id="saved-list">
+      <div class="empty-state">아직 저장된 트윗이 없어요</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let currentTweet = null;
+let savedTweets = JSON.parse(localStorage.getItem('saved_tweets') || '[]');
+
+function showStatus(type, msg) {
+  const el = document.getElementById('status');
+  el.className = 'status show ' + type;
+  el.innerHTML = type === 'loading'
+    ? `<div class="spinner"></div><span>${msg}</span>`
+    : `<span>${type === 'error' ? '⚠️' : '✓'} ${msg}</span>`;
+}
+function hideStatus() {
+  document.getElementById('status').className = 'status';
+}
+
+function extractTweetId(url) {
+  const m = url.match(/status\/(\d+)/);
+  return m ? m[1] : null;
+}
+
+function extractUsername(url) {
+  const m = url.match(/(?:twitter\.com|x\.com)\/([^/]+)\/status/);
+  return m ? m[1] : null;
+}
+
+async function fetchTweet() {
+  const url = document.getElementById('url-input').value.trim();
+  if (!url) { showStatus('error', '링크를 입력해주세요.'); return; }
+
+  const tweetId = extractTweetId(url);
+  if (!tweetId) { showStatus('error', '올바른 트위터 링크가 아닙니다.'); return; }
+
+  const username = extractUsername(url) || 'unknown';
+  document.getElementById('fetch-btn').disabled = true;
+  showStatus('loading', '트윗을 불러오는 중...');
+
+  // Try multiple nitter instances
+  const instances = [
+    `https://nitter.net/${username}/status/${tweetId}`,
+    `https://nitter.privacydev.net/${username}/status/${tweetId}`,
+    `https://nitter.poast.org/${username}/status/${tweetId}`,
+  ];
+
+  let html = null;
+  let usedUrl = null;
+
+  for (const inst of instances) {
+    try {
+      const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(inst)}`, {
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (d.contents && d.contents.includes('tweet-content')) {
+        html = d.contents;
+        usedUrl = inst;
+        break;
+      }
+    } catch(e) { continue; }
+  }
+
+  document.getElementById('fetch-btn').disabled = false;
+
+  if (!html) {
+    // Fallback: manual parsing from URL metadata
+    await fetchFallback(url, tweetId, username);
+    return;
+  }
+
+  parseTweetHTML(html, url, usedUrl);
+}
+
+async function fetchFallback(originalUrl, tweetId, username) {
+  // Use oEmbed as fallback
+  try {
+    showStatus('loading', 'oEmbed로 재시도 중...');
+    const oembedUrl = `https://publish.twitter.com/oembed?url=${encodeURIComponent(originalUrl)}&omit_script=true`;
+    const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(oembedUrl)}`, {
+      signal: AbortSignal.timeout(8000)
+    });
+    if (r.ok) {
+      const d = await r.json();
+      const data = JSON.parse(d.contents);
+      // Parse html from oembed
+      const tmp = document.createElement('div');
+      tmp.innerHTML = data.html || '';
+      const blockquote = tmp.querySelector('blockquote');
+      let text = '';
+      if (blockquote) {
+        const p = blockquote.querySelector('p');
+        text = p ? p.innerText || p.textContent : blockquote.innerText;
+        // Remove trailing — Author link line
+        text = text.replace(/\u2014[^$]+$/, '').trim();
+      }
+      const authorName = data.author_name || username;
+      const now = new Date();
+
+      currentTweet = {
+        id: tweetId,
+        url: originalUrl,
+        authorName,
+        authorHandle: '@' + (data.author_url?.split('/').pop() || username),
+        date: '날짜 불러오기 실패',
+        text,
+        images: [],
+      };
+      renderPreview();
+      hideStatus();
+      return;
+    }
+  } catch(e) {}
+
+  showStatus('error', '트윗을 불러올 수 없습니다. Nitter 서버가 일시적으로 불안정할 수 있어요. 잠시 후 다시 시도해주세요.');
+}
+
+function parseTweetHTML(html, originalUrl, nitterUrl) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+
+  // Text
+  const tweetContent = doc.querySelector('.tweet-content');
+  const text = tweetContent ? tweetContent.textContent.trim() : '';
+
+  // Author
+  const fullName = doc.querySelector('.fullname')?.textContent?.trim() || '';
+  const username = doc.querySelector('.username')?.textContent?.trim() || '';
+
+  // Date
+  const dateEl = doc.querySelector('.tweet-date a');
+  const dateStr = dateEl?.getAttribute('title') || dateEl?.textContent?.trim() || '';
+
+  // Images
+  const imageEls = doc.querySelectorAll('.attachment img, .tweet-image img');
+  const images = [];
+  imageEls.forEach(img => {
+    let src = img.getAttribute('src') || '';
+    if (src.startsWith('/pic/')) {
+      const base = new URL(nitterUrl).origin;
+      src = base + src;
+    }
+    if (src) images.push(src);
+  });
+
+  currentTweet = {
+    id: extractTweetId(originalUrl),
+    url: originalUrl,
+    authorName: fullName,
+    authorHandle: username || ('@' + extractUsername(originalUrl)),
+    date: dateStr,
+    text,
+    images,
+  };
+
+  renderPreview();
+  hideStatus();
+}
+
+function renderPreview() {
+  const t = currentTweet;
+  document.getElementById('author-name').textContent = t.authorName || '알 수 없음';
+  document.getElementById('author-handle').textContent = t.authorHandle || '';
+  document.getElementById('tweet-date').textContent = t.date || '';
+  document.getElementById('tweet-text').textContent = t.text;
+  document.getElementById('tweet-source').textContent = '🔗 ' + t.url;
+
+  const imgContainer = document.getElementById('tweet-images');
+  imgContainer.innerHTML = '';
+  if (t.images.length > 0) {
+    imgContainer.className = `tweet-images count-${Math.min(t.images.length, 4)}`;
+    t.images.slice(0, 4).forEach(src => {
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = '트윗 이미지';
+      img.onerror = () => img.remove();
+      imgContainer.appendChild(img);
+    });
+  }
+
+  // Format for Apple Notes
+  const lines = [];
+  lines.push(`📌 트윗 저장`);
+  lines.push(`${'─'.repeat(30)}`);
+  lines.push(`👤 ${t.authorName}  ${t.authorHandle}`);
+  lines.push(`📅 ${t.date}`);
+  lines.push(``);
+  lines.push(t.text);
+  if (t.images.length > 0) {
+    lines.push(``);
+    lines.push(`🖼 이미지 (${t.images.length}장)`);
+    t.images.forEach((img, i) => lines.push(`  ${i+1}. ${img}`));
+  }
+  lines.push(``);
+  lines.push(`🔗 ${t.url}`);
+
+  document.getElementById('output-text').textContent = lines.join('\n');
+  document.getElementById('preview-section').style.display = 'block';
+}
+
+async function copyOnly() {
+  const text = document.getElementById('output-text').textContent;
+  await navigator.clipboard.writeText(text);
+  showToast('클립보드에 복사됐어요! ✓');
+}
+
+async function copyAndOpenNotes() {
+  const text = document.getElementById('output-text').textContent;
+  await navigator.clipboard.writeText(text);
+  showToast('복사 완료! Apple Notes를 열게요.');
+  setTimeout(() => {
+    window.location.href = 'mobilenotes://';
+    setTimeout(() => {
+      window.location.href = 'notes://';
+    }, 300);
+  }, 600);
+}
+
+function saveToList() {
+  if (!currentTweet) return;
+  const exists = savedTweets.find(t => t.id === currentTweet.id);
+  if (exists) { showToast('이미 저장된 트윗이에요.'); return; }
+  savedTweets.unshift({ ...currentTweet, savedAt: new Date().toISOString() });
+  localStorage.setItem('saved_tweets', JSON.stringify(savedTweets));
+  renderSavedList();
+  showToast('목록에 저장했어요! 📌');
+}
+
+function renderSavedList() {
+  const el = document.getElementById('saved-list');
+  if (savedTweets.length === 0) {
+    el.innerHTML = '<div class="empty-state">아직 저장된 트윗이 없어요</div>';
+    return;
+  }
+  el.innerHTML = savedTweets.map((t, i) => `
+    <div class="saved-item" onclick="loadSaved(${i})">
+      <div class="saved-item-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="saved-item-body">
+        <div class="saved-item-name">${t.authorName || '알 수 없음'} <span style="font-weight:400;color:var(--muted);font-size:12px;">${t.authorHandle||''}</span></div>
+        <div class="saved-item-text">${t.text || t.url}</div>
+      </div>
+      <button class="saved-item-del" onclick="event.stopPropagation();deleteSaved(${i})" title="삭제">✕</button>
+    </div>
+  `).join('');
+}
+
+function loadSaved(i) {
+  currentTweet = savedTweets[i];
+  renderPreview();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteSaved(i) {
+  savedTweets.splice(i, 1);
+  localStorage.setItem('saved_tweets', JSON.stringify(savedTweets));
+  renderSavedList();
+  showToast('삭제했어요.');
+}
+
+function clearPreview() {
+  document.getElementById('preview-section').style.display = 'none';
+  currentTweet = null;
+  document.getElementById('url-input').value = '';
+  hideStatus();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Enter key
+document.getElementById('url-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') fetchTweet();
+});
+
+// Init
+renderSavedList();
+</script>
+</body>
+</html>
